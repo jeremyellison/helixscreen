@@ -1,0 +1,28 @@
+# Fork only: builds the app and runs the tests the TSPL change touches.
+name: PM240 tests
+on:
+  push:
+    branches: ['ci/**']
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 300
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        submodules: false
+    - uses: ./.github/actions/init-submodules
+    - run: |
+        sudo apt-get update
+        sudo apt-get install -y libsdl2-dev clang make python3 python3-venv npm libssl-dev pkg-config \
+          libfmt-dev libcairo2-dev libpango1.0-dev libpng-dev libjpeg-dev libnl-3-dev \
+          libnl-genl-3-dev libxml2-utils libusb-1.0-0-dev libsystemd-dev libbluetooth-dev
+    - run: make venv-setup
+    - run: make -j$(nproc)
+    - run: make test -j$(nproc)
+    - run: |
+        ./build/bin/helix-tests "[label]"
+        ./build/bin/helix-tests "[bluetooth][discovery]"
+        ./build/bin/helix-tests "[label-printer][usb-detect]"
