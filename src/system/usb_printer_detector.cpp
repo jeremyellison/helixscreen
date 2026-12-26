@@ -50,7 +50,6 @@ std::string UsbPrinterDetector::get_printer_name(uint16_t vid, uint16_t pid) {
     return {};
 }
 
-=======
 bool UsbPrinterDetector::is_tspl_printer(uint16_t vid, uint16_t pid) {
     for (const auto& p : s_known_printers) {
         if (p.vid == vid && p.pid == pid) {
@@ -60,7 +59,8 @@ bool UsbPrinterDetector::is_tspl_printer(uint16_t vid, uint16_t pid) {
     return false;
 }
 
-// =====================================================================// Construction / destruction
+// ============================================================================
+// Construction / destruction
 // ============================================================================
 
 UsbPrinterDetector::UsbPrinterDetector() = default;
