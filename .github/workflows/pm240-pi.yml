@@ -1,0 +1,40 @@
+# Fork only: builds the Pi package with PM240 support. Steps follow release.yml's pi job.
+name: PM240 Pi package
+on:
+  push:
+    branches: ['voron/**']
+permissions:
+  contents: read
+jobs:
+  pi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        submodules: false
+    - uses: ./.github/actions/init-submodules
+    - name: Free disk space and add swap for the link
+      run: |
+        sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+        sudo fallocate -l 16G /swapfile-helix && sudo chmod 600 /swapfile-helix
+        sudo mkswap /swapfile-helix && sudo swapon /swapfile-helix
+    - name: Build the toolchain image
+      run: |
+        for i in 1 2 3; do
+          docker build -t helixscreen/toolchain-pi -f docker/Dockerfile.pi docker/ && exit 0
+          sleep 120
+        done
+        exit 1
+    - name: Cross-compile
+      run: |
+        docker run --rm -v "${{ github.workspace }}":/src -e HELIX_PATCHES_FROM_CLEAN=1 -w /src \
+          helixscreen/toolchain-pi \
+          make PLATFORM_TARGET=pi-both HELIX_PACKAGING=1 SKIP_OPTIONAL_DEPS=1 -j$(nproc)
+        sudo chown -R $(id -u):$(id -g) .
+    - run: make venv-setup && make gen-all-images
+    - run: make installer && make release-pi
+    - uses: actions/upload-artifact@v7
+      with:
+        name: release-pi
+        path: releases/helixscreen-pi.zip
